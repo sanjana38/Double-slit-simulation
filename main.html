@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Double-Slit Quantum Lab</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg:       #f0f4f8;
+  --panel:    #ffffff;
+  --panel2:   #f7f9fc;
+  --border:   #dde3ec;
+  --border2:  #c8d2e0;
+  --accent:   #1a6ef5;
+  --accent-l: #e8f0ff;
+  --orange:   #e85d04;
+  --orange-l: #fff0e8;
+  --green:    #1a8a3c;
+  --green-l:  #e8f7ed;
+  --red:      #d32f2f;
+  --red-l:    #ffeaea;
+  --purple:   #7c3aed;
+  --text:     #1a2332;
+  --text2:    #4a5568;
+  --text3:    #8899aa;
+  --shadow:   rgba(0,0,0,0.07);
+  --shadow2:  rgba(0,0,0,0.13);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; overflow:hidden; height:100vh; width:100vw; }
+#app { display:flex; height:100vh; width:100vw; }
+
+/* ── SIDEBAR ── */
+#ctrl {
+  width:280px; min-width:280px;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  overflow-y:auto; z-index:10;
+  box-shadow: 2px 0 12px var(--shadow);
+  scrollbar-width:thin; scrollbar-color:var(--border) transparent;
+}
+#ctrl::-webkit-scrollbar { width:4px; }
+#ctrl::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+.hd {
+  padding:16px 18px 13px;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,#1a6ef5 0%,#7c3aed 100%);
+  flex-shrink:0;
+}
+.hd h1 { font-family:'IBM Plex Mono',monospace; font-size:13px; color:#fff; letter-spacing:2px; text-transform:uppercase; font-weight:600; }
+.hd p  { font-size:10px; color:rgba(255,255,255,.7); margin-top:3px; letter-spacing:.5px; }
+
+.cs { padding:12px 16px; border-bottom:1px solid var(--border); }
+.cs h3 {
+  font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--accent);
+  letter-spacing:2px; text-transform:uppercase; margin-bottom:10px;
+  display:flex; align-items:center; gap:7px; font-weight:600;
+}
+.cs h3::before {
+  content:''; width:5px; height:5px; background:var(--accent);
+  border-radius:1px; transform:rotate(45deg); display:inline-block; flex-shrink:0;
+}
+
+/* Sliders */
+.cr { margin-bottom:11px; }
+.cl { display:flex; justify-content:space-between; align-items:baseline; font-size:11px; color:var(--text2); margin-bottom:5px; }
+.cv { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--accent); font-weight:600; }
+
+input[type=range] {
+  width:100%; height:4px; background:var(--border);
+  border-radius:2px; outline:none; -webkit-appearance:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:15px; height:15px; background:var(--accent);
+  border-radius:50%; cursor:pointer; border:2px solid #fff;
+  box-shadow:0 1px 6px rgba(26,110,245,.4);
+}
+input[type=range]::-webkit-slider-runnable-track {
+  background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--val,50%),var(--border) var(--val,50%));
+  height:4px; border-radius:2px;
+}
+
+/* Toggles */
+.tr { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
+.tl { font-size:11px; color:var(--text2); font-weight:500; }
+.tog {
+  width:38px; height:20px; background:var(--border2); border-radius:10px;
+  cursor:pointer; position:relative; transition:background .25s; flex-shrink:0;
+  border:1px solid var(--border2);
+}
+.tog.on { background:var(--accent); border-color:var(--accent); }
+.tog::after {
+  content:''; position:absolute; width:14px; height:14px; background:#fff;
+  border-radius:50%; top:2px; left:2px; transition:left .25s;
+  box-shadow:0 1px 4px rgba(0,0,0,.25);
+}
+.tog.on::after { left:20px; }
+
+/* Buttons */
+.btn {
+  width:100%; padding:8px 10px; background:var(--panel2);
+  border:1px solid var(--border2); color:var(--text2);
+  font-family:'IBM Plex Mono',monospace; font-size:10px;
+  letter-spacing:1.5px; text-transform:uppercase; cursor:pointer;
+  border-radius:6px; transition:all .18s; margin-bottom:5px;
+  font-weight:400; text-align:left;
+}
+.btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-l); }
+.btn.red { border-color:#ffcccc; color:var(--red); background:var(--red-l); }
+.btn.red:hover { border-color:var(--red); background:#ffd5d5; }
+
+/* Stats grid */
+.sg { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.sb {
+  background:var(--panel2); border:1px solid var(--border); border-radius:7px;
+  padding:8px 7px; text-align:center;
+}
+.sn { font-family:'IBM Plex Mono',monospace; font-size:19px; color:var(--accent); line-height:1; font-weight:600; }
+.sl { font-size:8px; color:var(--text3); letter-spacing:1px; margin-top:3px; text-transform:uppercase; }
+
+/* Wavelength bar */
+.wb {
+  height:10px; border-radius:4px; margin-top:6px;
+  background:linear-gradient(to right,#6600cc,#0000ff,#00aaff,#00cc44,#cccc00,#ff8800,#ff0000);
+  position:relative; border:1px solid var(--border2); overflow:hidden;
+}
+.wc {
+  position:absolute; top:-2px; width:3px; height:14px; background:#222;
+  border-radius:2px; transform:translateX(-50%); box-shadow:0 0 4px rgba(0,0,0,.5);
+  transition:left .1s;
+}
+
+/* Equation box */
+.eq {
+  background:var(--panel2); border:1px solid var(--border);
+  padding:8px 11px; border-radius:6px;
+  font-family:'IBM Plex Mono',monospace; font-size:10px;
+  color:var(--green); letter-spacing:.5px; text-align:center;
+  margin-top:7px; line-height:1.8; font-weight:600;
+}
+
+/* BEAM BUTTON */
+#bbtn {
+  width:100%; padding:13px 12px;
+  font-family:'IBM Plex Mono',monospace; font-size:12px;
+  letter-spacing:2px; text-transform:uppercase; cursor:pointer;
+  border-radius:8px; transition:all .2s; margin-bottom:5px;
+  border:2px solid var(--green); color:var(--green);
+  background:var(--green-l); display:flex; align-items:center; justify-content:center; gap:9px;
+  font-weight:600;
+}
+#bbtn:hover { background:#d0f0db; box-shadow:0 3px 14px rgba(26,138,60,.2); }
+#bbtn.off { border-color:var(--red); color:var(--red); background:var(--red-l); }
+#bbtn.off:hover { background:#ffd0d0; box-shadow:0 3px 14px rgba(211,47,47,.2); }
+.bdot {
+  width:10px; height:10px; border-radius:50%; background:var(--green);
+  animation:blink 1.1s infinite; flex-shrink:0;
+}
+.bdot.off { background:var(--red); animation:none; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.2;} }
+
+/* Camera preset buttons */
+.cam-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.cam-btn {
+  padding:7px 5px; background:var(--panel2); border:1px solid var(--border2);
+  color:var(--text2); font-family:'IBM Plex Mono',monospace; font-size:9px;
+  letter-spacing:1px; text-transform:uppercase; cursor:pointer;
+  border-radius:5px; transition:all .18s; text-align:center;
+}
+.cam-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-l); }
+
+/* ── MAIN AREA ── */
+#main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+#topbar {
+  height:40px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 16px; gap:14px;
+  background:var(--panel); flex-shrink:0;
+  box-shadow:0 1px 4px var(--shadow);
+}
+.sdot { width:8px; height:8px; border-radius:50%; background:var(--green); animation:blink 2s infinite; flex-shrink:0; }
+.sdot.red { background:var(--red); animation:none; }
+.stxt { font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--text3); letter-spacing:2px; }
+.mbadge { font-family:'IBM Plex Mono',monospace; font-size:9px; padding:3px 9px; border-radius:20px; letter-spacing:.5px; font-weight:600; }
+.mbadge.q  { background:var(--accent-l); border:1.5px solid var(--accent); color:var(--accent); }
+.mbadge.c  { background:var(--orange-l); border:1.5px solid var(--orange); color:var(--orange); }
+.mbadge.s  { background:var(--red-l); border:1.5px solid var(--red); color:var(--red); }
+
+#eqd { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--text2); margin-left:auto; font-weight:600; }
+
+#cc { flex:1; position:relative; overflow:hidden; background:#e8eef5; }
+canvas { display:block; }
+
+/* Detector inset */
+#dc {
+  position:absolute; bottom:0; right:0; width:200px; height:118px;
+  border-top:2px solid var(--border2); border-left:2px solid var(--border2);
+  background:var(--panel); border-radius:6px 0 0 0;
+}
+#dl {
+  position:absolute; bottom:120px; right:0; width:200px; text-align:center;
+  font-family:'IBM Plex Mono',monospace; font-size:8px; color:var(--text3);
+  letter-spacing:2px; padding:4px; background:var(--panel);
+  border-top:2px solid var(--border2); border-left:2px solid var(--border2);
+  border-radius:4px 0 0 0; font-weight:600; text-transform:uppercase;
+}
+#hint {
+  position:absolute; bottom:130px; left:12px;
+  font-family:'IBM Plex Mono',monospace; font-size:9px;
+  color:var(--text3); letter-spacing:1px; pointer-events:none; line-height:2;
+  background:rgba(255,255,255,.75); padding:6px 9px; border-radius:5px;
+  border:1px solid var(--border);
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══ SIDEBAR ══ -->
+<div id="ctrl">
+  <div class="hd">
+    <h1>⚛ Quantum Lab</h1>
+    <p>DOUBLE-SLIT EXPERIMENT · v3.0</p>
+  </div>
+
+  <!-- BEAM -->
+  <div class="cs">
+    <h3>Beam Control</h3>
+    <button id="bbtn" onclick="toggleBeam()">
+      <div class="bdot" id="bdot"></div>
+      <span id="bbtxt">BEAM ACTIVE</span>
+    </button>
+    <div id="bstat" style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);text-align:center;margin-top:3px;letter-spacing:.5px;">Emitting particles…</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="cs">
+    <h3>Live Metrics</h3>
+    <div class="sg">
+      <div class="sb"><div class="sn" id="sp">0</div><div class="sl">In-Flight</div></div>
+      <div class="sb"><div class="sn" id="sf">60</div><div class="sl">FPS</div></div>
+      <div class="sb"><div class="sn" id="sh">0</div><div class="sl">Hits</div></div>
+      <div class="sb"><div class="sn" id="sfr">—</div><div class="sl">Fringes</div></div>
+    </div>
+  </div>
+
+  <!-- EXPERIMENT MODE -->
+  <div class="cs">
+    <h3>Experiment Mode</h3>
+    <div class="tr"><span class="tl">Double Slit</span>       <div class="tog on"  id="td"   onclick="toggleDouble()"></div></div>
+    <div class="tr"><span class="tl">Which-Path Detector</span><div class="tog"     id="tdet" onclick="toggleDetector()"></div></div>
+    <div class="tr"><span class="tl">Show Wave Function</span> <div class="tog on"  id="tw"   onclick="toggleWave()"></div></div>
+    <div class="tr"><span class="tl">Show Heatmap</span>       <div class="tog on"  id="th"   onclick="toggleHeat()"></div></div>
+  </div>
+
+  <!-- SLIT GEOMETRY -->
+  <div class="cs">
+    <h3>Slit Geometry</h3>
+    <div class="cr">
+      <div class="cl"><span>Slit Separation (d)</span><span class="cv" id="vd">3.0 μm</span></div>
+      <input type="range" id="sld" min="1" max="8" step="0.1" value="3.0" oninput="up('d',this)">
+    </div>
+    <div class="cr">
+      <div class="cl"><span>Slit Width (a)</span><span class="cv" id="va">1.0 μm</span></div>
+      <input type="range" id="sla" min="0.2" max="3" step="0.1" value="1.0" oninput="up('a',this)">
+    </div>
+    <div class="cr">
+      <div class="cl"><span>Screen Distance (L)</span><span class="cv" id="vL">50 cm</span></div>
+      <input type="range" id="slL" min="20" max="100" step="1" value="50" oninput="up('L',this)">
+    </div>
+  </div>
+
+  <!-- WAVELENGTH -->
+  <div class="cs">
+    <h3>Wavelength</h3>
+    <div class="cr">
+      <div class="cl"><span>λ (Wavelength)</span><span class="cv" id="vl">500 nm</span></div>
+      <input type="range" id="sll" min="380" max="750" step="5" value="500" oninput="up('lam',this)">
+      <div class="wb"><div class="wc" id="wc" style="left:35%"></div></div>
+    </div>
+  </div>
+
+  <!-- SOURCE -->
+  <div class="cs">
+    <h3>Particle Source</h3>
+    <div class="cr">
+      <div class="cl"><span>Emission Rate</span><span class="cv" id="vr">5 /s</span></div>
+      <input type="range" id="slr" min="1" max="60" step="1" value="5" oninput="up('rate',this)">
+    </div>
+    <div class="cr">
+      <div class="cl"><span>Particle Speed</span><span class="cv" id="vs">1.0 ×</span></div>
+      <input type="range" id="slspd" min="0.3" max="3" step="0.1" value="1.0" oninput="up('spd',this)">
+    </div>
+  </div>
+
+  <!-- CAMERA -->
+  <div class="cs">
+    <h3>Camera Presets</h3>
+    <div class="cam-grid">
+      <button class="cam-btn" onclick="setCam(0)">▶ Front</button>
+      <button class="cam-btn" onclick="setCam(1)">◀ Side</button>
+      <button class="cam-btn" onclick="setCam(2)">▲ Top</button>
+      <button class="cam-btn" onclick="setCam(3)">▼ Behind</button>
+      <button class="cam-btn" onclick="setCam(4)">◈ Iso</button>
+      <button class="cam-btn" onclick="setCam(5)">⬡ Low</button>
+    </div>
+  </div>
+
+  <!-- PHYSICS -->
+  <div class="cs">
+    <h3>Physics Reference</h3>
+    <div class="eq">I(x) = cos²(πdx / λL)<br><span style="color:var(--text3);font-size:8px;font-weight:400">Interference Intensity</span></div>
+    <div class="eq" style="margin-top:6px">Δy = λL / d<br><span style="color:var(--text3);font-size:8px;font-weight:400">Fringe Spacing</span></div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="cs">
+    <h3>Actions</h3>
+    <button class="btn" onclick="clearScreen()">⟳ Clear Detector Screen</button>
+    <button class="btn" onclick="snap()">⤓ Save Snapshot</button>
+    <button class="btn red" onclick="resetAll()">↺ Reset All Parameters</button>
+  </div>
+</div>
+
+<!-- ══ MAIN VIEWPORT ══ -->
+<div id="main">
+  <div id="topbar">
+    <div class="sdot" id="sdot"></div>
+    <span class="stxt" id="stxt">SIMULATION RUNNING</span>
+    <div class="mbadge q" id="mbadge">QUANTUM SUPERPOSITION</div>
+    <span id="eqd">Δy = —</span>
+  </div>
+  <div id="cc">
+    <canvas id="mc"></canvas>
+    <canvas id="dc"></canvas>
+    <div id="dl">Screen Intensity Profile</div>
+    <div id="hint">Drag — Orbit 360°<br>Scroll — Zoom<br>Shift+Drag — Pan</div>
+  </div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+// ══════════════════════════════════════════════════════
+// RENDERER
+// ══════════════════════════════════════════════════════
+const mc   = document.getElementById('mc');
+const cc   = document.getElementById('cc');
+const rend = new THREE.WebGLRenderer({canvas:mc, antialias:true});
+rend.setPixelRatio(Math.min(devicePixelRatio, 2));
+rend.shadowMap.enabled = true;
+rend.shadowMap.type = THREE.PCFSoftShadowMap;
+rend.setClearColor(0xdde8f4, 1); // light blue-grey sky
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdde8f4, 50, 120);
+const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+
+// ══════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════
+const SW=20, SRC_Z=-10, BAR_Z=2, SCR_Z=14, SCR_H=7, SCR_D=0.45;
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+const P={d:3,a:1,L:50,lam:500,rate:5,spd:1,dbl:true,det:false,wave:true,heat:true,beam:true};
+let parts=[],hits=[],totalHits=0,fc=0,lt=performance.now(),emAcc=0,wt=0,hDirty=false;
+
+// ══════════════════════════════════════════════════════
+// LIGHTS — bright for light theme
+// ══════════════════════════════════════════════════════
+scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+const sun=new THREE.DirectionalLight(0xfff8ee, 2.0);
+sun.position.set(8, 20, 10); sun.castShadow=true;
+sun.shadow.mapSize.width=2048; sun.shadow.mapSize.height=2048;
+sun.shadow.camera.near=0.5; sun.shadow.camera.far=80;
+sun.shadow.camera.left=-30; sun.shadow.camera.right=30;
+sun.shadow.camera.top=20; sun.shadow.camera.bottom=-20;
+scene.add(sun);
+const fillL=new THREE.DirectionalLight(0xd0e8ff, 0.8);
+fillL.position.set(-8, 5, -5); scene.add(fillL);
+const ptL=new THREE.PointLight(0x4488ff, 1.5, 35);
+ptL.position.set(0,4,4); scene.add(ptL);
+const scrL=new THREE.PointLight(0x2255ee, 1.2, 18);
+scrL.position.set(0,0,SCR_Z-2); scene.add(scrL);
+
+// ══════════════════════════════════════════════════════
+// FLOOR
+// ══════════════════════════════════════════════════════
+const grid=new THREE.GridHelper(80,80,0xaabbcc,0xc8d4e0);
+grid.position.y=-4.05; scene.add(grid);
+const flr=new THREE.Mesh(
+  new THREE.PlaneGeometry(80,80),
+  new THREE.MeshStandardMaterial({color:0xe0e8f2, roughness:0.9, metalness:0})
+);
+flr.rotation.x=-Math.PI/2; flr.position.y=-4.07;
+flr.receiveShadow=true; scene.add(flr);
+
+// ══════════════════════════════════════════════════════
+// PARTICLE EMITTER — bright chrome/steel look
+// ══════════════════════════════════════════════════════
+const srcG=new THREE.Group(); scene.add(srcG);
+const sMat=new THREE.MeshStandardMaterial({color:0x8899aa, metalness:.95, roughness:.1});
+const sBodyGeo=new THREE.CylinderGeometry(.28,.38,2.4,16);
+const sBody=new THREE.Mesh(sBodyGeo,sMat);
+sBody.rotation.x=Math.PI/2; sBody.castShadow=true; srcG.add(sBody);
+
+// Rings
+for(let i=0;i<5;i++){
+  const rg=new THREE.TorusGeometry(.31,.036,8,20);
+  const rm=new THREE.MeshStandardMaterial({color:0x4466bb, metalness:1, roughness:.05, emissive:0x112244});
+  const r=new THREE.Mesh(rg,rm); r.rotation.x=Math.PI/2;
+  r.position.z=-.8+i*.46; r.castShadow=true; srcG.add(r);
+}
+// Lens tip
+const lensMat=new THREE.MeshBasicMaterial({color:wlColor3(P.lam), transparent:true, opacity:.95});
+const lens=new THREE.Mesh(new THREE.SphereGeometry(.2,14,14),lensMat);
+lens.position.z=1.3; srcG.add(lens);
+// Halo glow
+const haloMat=new THREE.MeshBasicMaterial({color:wlColor3(P.lam), transparent:true, opacity:.12, side:THREE.BackSide});
+const halo=new THREE.Mesh(new THREE.SphereGeometry(.7,14,14),haloMat);
+halo.position.z=1.3; srcG.add(halo);
+// Stand
+const standMat=new THREE.MeshStandardMaterial({color:0x778899, metalness:.9, roughness:.25});
+const standPost=new THREE.Mesh(new THREE.BoxGeometry(.16,1.9,.16),standMat);
+standPost.position.set(0,-1.4,0); standPost.castShadow=true; srcG.add(standPost);
+const standBase=new THREE.Mesh(new THREE.BoxGeometry(1.6,.13,.55),standMat);
+standBase.position.set(0,-2.35,0); standBase.castShadow=true; srcG.add(standBase);
+srcG.position.set(0,0,SRC_Z);
+
+// ══════════════════════════════════════════════════════
+// BEAM TUBE
+// ══════════════════════════════════════════════════════
+const bLen=BAR_Z-SRC_Z-1.5;
+const beamMat=new THREE.MeshBasicMaterial({color:wlColor3(P.lam), transparent:true, opacity:.25});
+const beamMesh=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,bLen,8),beamMat);
+beamMesh.rotation.x=Math.PI/2;
+beamMesh.position.set(0,0,(SRC_Z+1.5+BAR_Z)/2);
+scene.add(beamMesh);
+
+// ══════════════════════════════════════════════════════
+// BARRIER
+// ══════════════════════════════════════════════════════
+const barG=new THREE.Group(); scene.add(barG);
+function buildBarrier(){
+  barG.clear();
+  const bm=new THREE.MeshStandardMaterial({color:0x2c3e55, metalness:.7, roughness:.3});
+  const lm=new THREE.LineBasicMaterial({color:0x4477bb, transparent:true, opacity:.6});
+  const H=6.2, D=.25, W=SW/2, {d,a}=P, hd=d/2;
+  function seg(x1,x2){
+    const w=x2-x1;
+    const g=new THREE.BoxGeometry(w,H,D);
+    const m=new THREE.Mesh(g,bm); m.position.set((x1+x2)/2,0,BAR_Z);
+    m.castShadow=true; m.receiveShadow=true; barG.add(m);
+    const el=new THREE.LineSegments(new THREE.EdgesGeometry(g),lm.clone());
+    el.position.copy(m.position); barG.add(el);
+  }
+  function slitGlow(x1,x2){
+    const m=new THREE.Mesh(
+      new THREE.PlaneGeometry(x2-x1,H),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.15,side:THREE.DoubleSide})
+    );
+    m.position.set((x1+x2)/2,0,BAR_Z+.01); barG.add(m);
+  }
+  if(P.dbl){
+    seg(-W,-hd-a/2); seg(-hd+a/2,hd-a/2); seg(hd+a/2,W);
+    slitGlow(-hd-a/2,-hd+a/2); slitGlow(hd-a/2,hd+a/2);
+  }else{
+    seg(-W,-a/2); seg(a/2,W); slitGlow(-a/2,a/2);
+  }
+  // Label plate on top of barrier
+  const plate=new THREE.Mesh(
+    new THREE.BoxGeometry(SW,0.22,.4),
+    new THREE.MeshStandardMaterial({color:0x1a3a6a,metalness:.8,roughness:.2})
+  );
+  plate.position.set(0,H/2+.1,BAR_Z); barG.add(plate);
+}
+buildBarrier();
+
+// ══════════════════════════════════════════════════════
+// 3D DETECTOR SCREEN — full slab with frame, ribs, legs
+// ══════════════════════════════════════════════════════
+const scrG=new THREE.Group(); scene.add(scrG);
+
+// Main slab body — light off-white
+const slabMat=new THREE.MeshStandardMaterial({color:0xf0f4fb, metalness:.1, roughness:.6});
+const slab=new THREE.Mesh(new THREE.BoxGeometry(SW,SCR_H,SCR_D),slabMat);
+slab.position.set(0,0,SCR_Z); slab.castShadow=true; slab.receiveShadow=true;
+scrG.add(slab);
+
+// Detection surface front — slightly darker cream
+const frontMat=new THREE.MeshStandardMaterial({color:0xe8ecf5, metalness:.05, roughness:.55});
+const frontFace=new THREE.Mesh(new THREE.PlaneGeometry(SW,SCR_H),frontMat);
+frontFace.position.set(0,0,SCR_Z+SCR_D/2+.005);
+scrG.add(frontFace);
+
+// Frame rails — dark steel blue
+const railMat=new THREE.MeshStandardMaterial({color:0x2c4a6e, metalness:.9, roughness:.15, emissive:0x0a1a30});
+function rail(w,h,d,x,y,z){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),railMat);
+  m.position.set(x,y,z); m.castShadow=true; scrG.add(m);
+}
+rail(SW+.6,.25,SCR_D+.18, 0, SCR_H/2,  SCR_Z);
+rail(SW+.6,.25,SCR_D+.18, 0,-SCR_H/2,  SCR_Z);
+rail(.25,SCR_H+.25,SCR_D+.18,-SW/2,0,  SCR_Z);
+rail(.25,SCR_H+.25,SCR_D+.18, SW/2,0,  SCR_Z);
+
+// Corner bolts — shiny brass
+const boltMat=new THREE.MeshStandardMaterial({color:0xcc9922, metalness:1, roughness:.15});
+for(const sx of[-1,1]) for(const sy of[-1,1]){
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.14,10,10),boltMat);
+  b.position.set(sx*(SW/2+.05),sy*(SCR_H/2+.05),SCR_Z+SCR_D/2+.12);
+  scrG.add(b);
+}
+
+// Structural ribs on back face
+const ribMat=new THREE.MeshStandardMaterial({color:0x8899aa, metalness:.7, roughness:.4});
+for(let x=-SW/2+2; x<SW/2; x+=3){
+  const rib=new THREE.Mesh(new THREE.BoxGeometry(.1,SCR_H-.3,SCR_D*.7),ribMat);
+  rib.position.set(x,0,SCR_Z-.12); scrG.add(rib);
+}
+
+// Support legs — dark steel
+const legMat=new THREE.MeshStandardMaterial({color:0x3a4e66, metalness:.9, roughness:.2});
+for(const lx of[-SW/2+1.2, 0, SW/2-1.2]){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.16,4.2,.16),legMat);
+  post.position.set(lx,-SCR_H/2-2.1,SCR_Z); post.castShadow=true; scrG.add(post);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(1.6,.14,.55),legMat);
+  foot.position.set(lx,-SCR_H/2-4.2,SCR_Z); foot.castShadow=true; scrG.add(foot);
+}
+
+// Accent stripe along top and bottom of screen face
+const stripeMatTop=new THREE.MeshBasicMaterial({color:0x1a6ef5, transparent:true, opacity:.7, side:THREE.FrontSide});
+const stripeT=new THREE.Mesh(new THREE.PlaneGeometry(SW,.07),stripeMatTop);
+stripeT.position.set(0,SCR_H/2-.04,SCR_Z+SCR_D/2+.015); scrG.add(stripeT);
+const stripeB=new THREE.Mesh(new THREE.PlaneGeometry(SW,.07),stripeMatTop.clone());
+stripeB.position.set(0,-SCR_H/2+.04,SCR_Z+SCR_D/2+.015); scrG.add(stripeB);
+
+// ── Heatmap canvas overlay on screen front ──
+const hCvs=document.createElement('canvas');
+hCvs.width=512; hCvs.height=256;
+const hCtx=hCvs.getContext('2d');
+const hTex=new THREE.CanvasTexture(hCvs);
+const hMat=new THREE.MeshBasicMaterial({map:hTex, transparent:true, opacity:0, side:THREE.FrontSide, depthWrite:false});
+const hMesh=new THREE.Mesh(new THREE.PlaneGeometry(SW,SCR_H),hMat);
+hMesh.position.set(0,0,SCR_Z+SCR_D/2+.02); scene.add(hMesh);
+
+// ══════════════════════════════════════════════════════
+// WAVE FLOOR PLANE
+// ══════════════════════════════════════════════════════
+const wCvs=document.createElement('canvas');
+wCvs.width=512; wCvs.height=512;
+const wCtx=wCvs.getContext('2d');
+const wTex=new THREE.CanvasTexture(wCvs);
+const wMat=new THREE.MeshBasicMaterial({map:wTex, transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false});
+const wMesh=new THREE.Mesh(new THREE.PlaneGeometry(SW,SCR_Z-BAR_Z+1),wMat);
+wMesh.rotation.x=-Math.PI/2;
+wMesh.position.set(0,-0.01,(BAR_Z+SCR_Z)/2);
+scene.add(wMesh);
+
+// ══════════════════════════════════════════════════════
+// PARTICLE POOL
+// ══════════════════════════════════════════════════════
+const MAXP=700, pPool=[];
+for(let i=0;i<MAXP;i++){
+  const m=new THREE.Mesh(
+    new THREE.SphereGeometry(.07,7,7),
+    new THREE.MeshBasicMaterial({color:0x1a6ef5, transparent:true, opacity:.92})
+  );
+  m.visible=false; scene.add(m);
+  pPool.push({mesh:m, active:false});
+}
+
+// ══════════════════════════════════════════════════════
+// HIT FLASH POOL
+// ══════════════════════════════════════════════════════
+const hPool=[], hEff=[];
+for(let i=0;i<90;i++){
+  const m=new THREE.Mesh(
+    new THREE.CircleGeometry(.16,10),
+    new THREE.MeshBasicMaterial({color:0x1a6ef5, transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false})
+  );
+  m.position.z=SCR_Z+SCR_D/2+.04; m.visible=false; scene.add(m);
+  hPool.push({mesh:m, active:false});
+}
+
+// ══════════════════════════════════════════════════════
+// PHYSICS
+// ══════════════════════════════════════════════════════
+function wlColor3(nm){
+  if(nm<440) return 0x7700ff;
+  if(nm<490) return 0x0044ff;
+  if(nm<510) return 0x00ccff;
+  if(nm<570) return 0x00cc44;
+  if(nm<620) return 0xddcc00;
+  if(nm<680) return 0xff7700;
+  return 0xff1111;
+}
+function wlColorStr(nm){
+  if(nm<440) return '#7700ff';
+  if(nm<490) return '#0044ff';
+  if(nm<510) return '#00ccff';
+  if(nm<570) return '#00cc44';
+  if(nm<620) return '#ddcc00';
+  if(nm<680) return '#ff7700';
+  return '#ff1111';
+}
+function intensity(x){
+  const dm=P.d*1e-6, lm=P.lam*1e-9, Lm=P.L*1e-2, am=P.a*1e-6, xm=x*.001;
+  const beta=Math.PI*am*xm/(lm*Lm);
+  const sinc=beta ? Math.sin(beta)/beta : 1;
+  if(!P.dbl||P.det) return sinc*sinc;
+  const alpha=Math.PI*dm*xm/(lm*Lm);
+  return Math.pow(Math.cos(alpha)*sinc,2);
+}
+function samplePos(){
+  const R=9; let x;
+  for(let i=0;i<300;i++){ x=(Math.random()*2-1)*R; if(Math.random()<intensity(x)) break; }
+  return {x, y:(Math.random()*2-1)*(SCR_H/2-.38)};
+}
+function fringeMM(){ return P.lam*1e-9*P.L*1e-2/(P.d*1e-6)*1e3; }
+
+// ══════════════════════════════════════════════════════
+// PARTICLE SYSTEM
+// ══════════════════════════════════════════════════════
+function spawn(){
+  if(!P.beam) return;
+  const s=pPool.find(p=>!p.active); if(!s) return;
+  const{x,y}=samplePos();
+  s.active=true; s.mesh.visible=true;
+  s.mesh.position.set((Math.random()-.5)*.12,(Math.random()-.5)*.12,SRC_Z+1.4);
+  s.mesh.material.color.set(wlColor3(P.lam));
+  s.mesh.material.opacity=.92; s.mesh.scale.setScalar(1);
+  parts.push({s,x:0,y:0,z:SRC_Z+1.4,dx:x,dy:y,spd:P.spd*(.8+Math.random()*.4),ph:Math.random()*Math.PI*2,done:false});
+}
+function updParts(dt){
+  const col=wlColor3(P.lam), tz=SCR_Z-SRC_Z;
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];
+    p.z+=p.spd*9*dt;
+    const pr=(p.z-SRC_Z)/tz;
+    if(p.z>BAR_Z){
+      const t=Math.min(1,(p.z-BAR_Z)/(SCR_Z-BAR_Z)), e=t*t*(3-2*t);
+      p.x+=(p.dx-p.x)*e*dt*3.5;
+      p.y+=(p.dy-p.y)*e*dt*3.5;
+    }
+    const w=Math.sin(p.z*7+p.ph)*.03*(1-pr);
+    p.s.mesh.position.set(p.x+w,p.y,p.z);
+    p.s.mesh.material.color.set(col);
+    p.s.mesh.material.opacity=.92*Math.min(1,pr*6)*(p.z>SCR_Z-.9?Math.max(0,(SCR_Z-p.z)/.9):1);
+    if(p.z>=SCR_Z-SCR_D/2&&!p.done){
+      p.done=true; spawnHit(p.dx,p.dy);
+      hits.push({x:p.dx,y:p.dy}); totalHits++; hDirty=true;
+      p.s.active=false; p.s.mesh.visible=false; parts.splice(i,1);
+    }
+  }
+}
+function spawnHit(x,y){
+  const s=hPool.find(h=>!h.active); if(!s) return;
+  s.active=true; s.mesh.visible=true;
+  s.mesh.position.set(x,y,SCR_Z+SCR_D/2+.04);
+  s.mesh.material.color.set(wlColor3(P.lam));
+  s.mesh.material.opacity=1; s.mesh.scale.setScalar(1);
+  hEff.push({s,life:.4});
+}
+function updHits(dt){
+  for(let i=hEff.length-1;i>=0;i--){
+    const h=hEff[i]; h.life-=dt; const t=h.life/.4;
+    h.s.mesh.material.opacity=t*.9;
+    h.s.mesh.scale.setScalar(1+(1-t)*2.8);
+    if(h.life<=0){h.s.active=false;h.s.mesh.visible=false;hEff.splice(i,1);}
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// HEATMAP — vivid colors on white background
+// ══════════════════════════════════════════════════════
+function buildHeat(){
+  if(!hDirty) return; hDirty=false;
+  if(!P.heat){hMat.opacity=0;return;}
+  const W=hCvs.width, H=hCvs.height;
+  const img=hCtx.createImageData(W,H);
+  const bins=new Float32Array(W); let mb=0;
+  for(const h of hits){
+    const bx=Math.floor((h.x/(SW/2)*.5+.5)*W);
+    if(bx>=0&&bx<W){bins[bx]++;if(bins[bx]>mb)mb=bins[bx];}
+  }
+  if(!mb){hMat.opacity=0;return;}
+
+  for(let px=0;px<W;px++){
+    const t=bins[px]/mb;
+    for(let py=0;py<H;py++){
+      const vy=(py/H-.5)*2, yf=Math.exp(-vy*vy*4.5), I=t*yf;
+      let r,g,b,a;
+      // White → Yellow → Orange → Red → Deep Red  (vivid on light bg)
+      if(I<.15){const f=I/.15;r=255;g=255;b=255-f*200|0;a=f*180|0;}
+      else if(I<.35){const f=(I-.15)/.2;r=255;g=255-f*80|0;b=55-f*55|0;a=180+f*40|0;}
+      else if(I<.6){const f=(I-.35)/.25;r=255;g=175-f*100|0;b=0;a=210+f*30|0;}
+      else if(I<.82){const f=(I-.6)/.22;r=255;g=75-f*50|0;b=0;a=235+f*15|0;}
+      else{const f=(I-.82)/.18;r=255-f*80|0;g=25-f*25|0;b=f*60|0;a=250;}
+      const idx=(py*W+px)*4;
+      img.data[idx]=r;img.data[idx+1]=g;img.data[idx+2]=b;img.data[idx+3]=a;
+    }
+  }
+  hCtx.putImageData(img,0,0);
+  hTex.needsUpdate=true;
+  hMat.opacity=0.88;
+  updDetCanvas(bins,mb,W);
+}
+
+function updDetCanvas(bins,mb,bw){
+  const dcEl=document.getElementById('dc'), ctx=dcEl.getContext('2d');
+  const W=dcEl.width, H=dcEl.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
+  if(!mb) return;
+
+  // Background grid lines
+  ctx.strokeStyle='#eef2f8'; ctx.lineWidth=1;
+  for(let y=0;y<H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  for(let x=0;x<W;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+
+  // Color the matched wavelength
+  const col=wlColorStr(P.lam);
+  ctx.fillStyle=col+'22';
+  ctx.beginPath();
+  ctx.moveTo(0,H);
+  for(let x=0;x<W;x++){
+    const bi=Math.floor(x/W*bw), t=(bins[bi]||0)/mb, y=H-6-t*(H-18);
+    x===0?ctx.lineTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+
+  // Curve
+  ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=2;
+  for(let x=0;x<W;x++){
+    const bi=Math.floor(x/W*bw), t=(bins[bi]||0)/mb, y=H-6-t*(H-18);
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Axis lines
+  ctx.strokeStyle='#c8d4e0'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(0,H-4); ctx.lineTo(W,H-4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2,0); ctx.lineTo(2,H); ctx.stroke();
+
+  ctx.fillStyle='#778899';
+  ctx.font='7px IBM Plex Mono, monospace';
+  const fr=fringeMM();
+  ctx.fillText('Δy='+(totalHits>40?fr.toFixed(2)+'mm':'accumulating…'), 5, H-7);
+}
+
+// ══════════════════════════════════════════════════════
+// WAVE VISUALIZATION — colorful on light floor
+// ══════════════════════════════════════════════════════
+let wAcc=0;
+function updWave(){
+  if(!P.wave||!P.beam){wMat.opacity=0;return;}
+  wMat.opacity=.5;
+  const W=wCvs.width, H=wCvs.height;
+  const img=wCtx.createImageData(W,H);
+  const dn=P.d/2, k=(Math.PI*2)/(P.lam/40), t=wt;
+  for(let px=0;px<W;px++){
+    for(let py=0;py<H;py++){
+      const wx=(px/W-.5)*SW, wz=(py/H)*(SCR_Z-BAR_Z)+BAR_Z;
+      let amp;
+      if(P.dbl&&!P.det){
+        const r1=Math.sqrt((wx-dn)**2+(wz-BAR_Z)**2);
+        const r2=Math.sqrt((wx+dn)**2+(wz-BAR_Z)**2);
+        amp=(Math.sin(k*r1-t*4)+Math.sin(k*r2-t*4))/2;
+      }else{
+        const r=Math.sqrt(wx*wx+(wz-BAR_Z)**2);
+        amp=Math.sin(k*r-t*4);
+      }
+      const n=(amp+1)/2;
+      const fade=Math.min(1,(wz-BAR_Z)*.7)*Math.min(1,(SCR_Z-wz)*.8);
+      const br=n*fade;
+      const idx=(py*W+px)*4;
+      // Vivid teal/blue waves visible on light floor
+      img.data[idx]=   br*20|0;
+      img.data[idx+1]= br*120|0;
+      img.data[idx+2]= br*230|0;
+      img.data[idx+3]= br*180|0;
+    }
+  }
+  wCtx.putImageData(img,0,0); wTex.needsUpdate=true;
+}
+
+// ══════════════════════════════════════════════════════
+// CAMERA — full 360°
+// ══════════════════════════════════════════════════════
+let drag=false,lmx=0,lmy=0;
+const orb={th:.08,ph:1.05,r:30}, pan={x:0,y:1,z:6};
+function applyC(){
+  const{th,ph,r}=orb;
+  cam.position.set(r*Math.sin(ph)*Math.sin(th)+pan.x, r*Math.cos(ph)+pan.y, r*Math.sin(ph)*Math.cos(th)+pan.z);
+  cam.lookAt(pan.x,pan.y,pan.z);
+}
+applyC();
+function setCam(i){
+  const p=[
+    {th:.01,ph:Math.PI/2,r:30,px:0,py:0,pz:5},
+    {th:Math.PI/2,ph:Math.PI/2,r:28,px:0,py:0,pz:5},
+    {th:.01,ph:.1,r:36,px:0,py:0,pz:5},
+    {th:Math.PI,ph:Math.PI/2-.05,r:22,px:0,py:.5,pz:SCR_Z},
+    {th:.65,ph:.9,r:34,px:0,py:0,pz:4},
+    {th:.3,ph:1.35,r:28,px:0,py:-1,pz:5}
+  ][i]||{};
+  orb.th=p.th;orb.ph=p.ph;orb.r=p.r;pan.x=p.px;pan.y=p.py;pan.z=p.pz; applyC();
+}
+
+cc.addEventListener('mousedown',e=>{drag=true;lmx=e.clientX;lmy=e.clientY;});
+window.addEventListener('mouseup',()=>drag=false);
+window.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-lmx,dy=e.clientY-lmy;
+  if(e.shiftKey){pan.x-=dx*.015*(orb.r*.05);pan.y+=dy*.015*(orb.r*.05);}
+  else{orb.th-=dx*.005; orb.ph=Math.max(.04,Math.min(Math.PI-.04,orb.ph+dy*.005));}
+  lmx=e.clientX;lmy=e.clientY; applyC();
+});
+cc.addEventListener('wheel',e=>{orb.r=Math.max(3,Math.min(85,orb.r+e.deltaY*.04));applyC();},{passive:true});
+let tl=null;
+cc.addEventListener('touchstart',e=>{drag=true;tl={x:e.touches[0].clientX,y:e.touches[0].clientY};});
+cc.addEventListener('touchend',()=>drag=false);
+cc.addEventListener('touchmove',e=>{
+  if(!drag||!tl)return;
+  const dx=e.touches[0].clientX-tl.x,dy=e.touches[0].clientY-tl.y;
+  orb.th-=dx*.005; orb.ph=Math.max(.04,Math.min(Math.PI-.04,orb.ph+dy*.005));
+  tl={x:e.touches[0].clientX,y:e.touches[0].clientY}; applyC();
+});
+
+// ══════════════════════════════════════════════════════
+// RESIZE
+// ══════════════════════════════════════════════════════
+function resize(){
+  const w=cc.clientWidth,h=cc.clientHeight;
+  rend.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize); resize();
+
+// ══════════════════════════════════════════════════════
+// CONTROLS
+// ══════════════════════════════════════════════════════
+function up(k,el){
+  const v=parseFloat(el.value);
+  const pct=(v-parseFloat(el.min))/(parseFloat(el.max)-parseFloat(el.min));
+  el.style.setProperty('--val',(pct*100)+'%');
+  if(k==='d'){P.d=v;document.getElementById('vd').textContent=v.toFixed(1)+' μm';buildBarrier();}
+  else if(k==='a'){P.a=v;document.getElementById('va').textContent=v.toFixed(1)+' μm';buildBarrier();}
+  else if(k==='L'){P.L=v;document.getElementById('vL').textContent=v+' cm';}
+  else if(k==='lam'){
+    P.lam=v;document.getElementById('vl').textContent=v+' nm';
+    document.getElementById('wc').style.left=(v-380)/(750-380)*100+'%';
+    beamMat.color.set(wlColor3(v));
+    lensMat.color.set(wlColor3(v));
+    haloMat.color.set(wlColor3(v));
+  }
+  else if(k==='rate'){P.rate=v;document.getElementById('vr').textContent=v+' /s';}
+  else if(k==='spd'){P.spd=v;document.getElementById('vs').textContent=v.toFixed(1)+' ×';}
+  eqDisp();
+}
+
+function eqDisp(){
+  const dy=fringeMM().toFixed(2);
+  document.getElementById('eqd').textContent='Δy = '+dy+' mm';
+  const c=Math.round(SW/2/parseFloat(dy));
+  document.getElementById('sfr').textContent=c>0?c*2+1:'—';
+}
+
+function toggleBeam(){
+  P.beam=!P.beam;
+  const btn=document.getElementById('bbtn'),dot=document.getElementById('bdot'),
+        txt=document.getElementById('bbtxt'),stat=document.getElementById('bstat'),
+        sdot=document.getElementById('sdot'),stxt=document.getElementById('stxt'),
+        badge=document.getElementById('mbadge');
+  if(P.beam){
+    btn.classList.remove('off'); dot.classList.remove('off');
+    txt.textContent='BEAM ACTIVE'; stat.textContent='Emitting particles…';
+    sdot.classList.remove('red'); stxt.textContent='SIMULATION RUNNING';
+    badge.className='mbadge '+(P.det?'c':'q');
+    badge.textContent=P.det?'WAVEFUNCTION COLLAPSED':'QUANTUM SUPERPOSITION';
+    beamMat.opacity=.25; lensMat.opacity=.95;
+  }else{
+    btn.classList.add('off'); dot.classList.add('off');
+    txt.textContent='BEAM STOPPED'; stat.textContent='No particles emitting';
+    sdot.classList.add('red'); stxt.textContent='BEAM STOPPED';
+    badge.className='mbadge s'; badge.textContent='BEAM STOPPED';
+    beamMat.opacity=0; lensMat.opacity=.2;
+    for(const p of parts){p.s.active=false;p.s.mesh.visible=false;} parts=[];
+    wMat.opacity=0;
+  }
+}
+function toggleDouble(){
+  P.dbl=!P.dbl;
+  document.getElementById('td').className='tog'+(P.dbl?' on':'');
+  buildBarrier(); clearScrI();
+}
+function toggleDetector(){
+  P.det=!P.det;
+  document.getElementById('tdet').className='tog'+(P.det?' on':'');
+  if(P.beam){
+    const b=document.getElementById('mbadge');
+    b.className='mbadge '+(P.det?'c':'q');
+    b.textContent=P.det?'WAVEFUNCTION COLLAPSED':'QUANTUM SUPERPOSITION';
+  }
+  clearScrI();
+}
+function toggleWave(){
+  P.wave=!P.wave;
+  document.getElementById('tw').className='tog'+(P.wave?' on':'');
+  if(!P.wave) wMat.opacity=0;
+}
+function toggleHeat(){
+  P.heat=!P.heat;
+  document.getElementById('th').className='tog'+(P.heat?' on':'');
+  hMat.opacity=P.heat?.88:0;
+}
+function clearScrI(){
+  hits=[];totalHits=0;
+  hCtx.clearRect(0,0,hCvs.width,hCvs.height); hTex.needsUpdate=true; hMat.opacity=0;
+  document.getElementById('sh').textContent='0';
+  const dcEl=document.getElementById('dc'), ctx=dcEl.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,dcEl.width,dcEl.height);
+}
+function clearScreen(){ clearScrI(); }
+function snap(){
+  rend.render(scene,cam);
+  const a=document.createElement('a'); a.href=mc.toDataURL(); a.download='quantum-lab.png'; a.click();
+}
+function resetAll(){
+  P.d=3;P.a=1;P.L=50;P.lam=500;P.rate=5;P.spd=1;P.dbl=true;P.det=false;
+  if(!P.beam) toggleBeam();
+  const vals={sld:3,sla:1,slL:50,sll:500,slr:5,slspd:1};
+  for(const[id,v]of Object.entries(vals)){
+    const el=document.getElementById(id); el.value=v;
+    const p=(v-parseFloat(el.min))/(parseFloat(el.max)-parseFloat(el.min));
+    el.style.setProperty('--val',(p*100)+'%');
+  }
+  document.getElementById('vd').textContent='3.0 μm';
+  document.getElementById('va').textContent='1.0 μm';
+  document.getElementById('vL').textContent='50 cm';
+  document.getElementById('vl').textContent='500 nm';
+  document.getElementById('vr').textContent='5 /s';
+  document.getElementById('vs').textContent='1.0 ×';
+  document.getElementById('td').className='tog on';
+  document.getElementById('tdet').className='tog';
+  document.getElementById('tw').className='tog on';
+  document.getElementById('th').className='tog on';
+  document.getElementById('mbadge').className='mbadge q';
+  document.getElementById('mbadge').textContent='QUANTUM SUPERPOSITION';
+  document.getElementById('wc').style.left='35%';
+  beamMat.color.set(wlColor3(500));
+  lensMat.color.set(wlColor3(500));
+  haloMat.color.set(wlColor3(500));
+  buildBarrier(); clearScrI(); eqDisp();
+}
+
+// Init sliders
+document.querySelectorAll('input[type=range]').forEach(el=>{
+  const v=parseFloat(el.value);
+  const p=(v-parseFloat(el.min))/(parseFloat(el.max)-parseFloat(el.min));
+  el.style.setProperty('--val',(p*100)+'%');
+});
+eqDisp();
+
+// ══════════════════════════════════════════════════════
+// RENDER LOOP
+// ══════════════════════════════════════════════════════
+function animate(){
+  requestAnimationFrame(animate);
+  const now=performance.now(), dt=Math.min((now-lt)/1000,.05);
+  lt=now; fc++; wt+=dt;
+
+  if(fc%30===0){
+    document.getElementById('sf').textContent=Math.min(Math.round(1/dt),120);
+    document.getElementById('sp').textContent=parts.length;
+    document.getElementById('sh').textContent=totalHits;
+  }
+
+  if(P.beam){
+    emAcc+=dt;
+    const iv=1/P.rate;
+    while(emAcc>=iv){spawn();emAcc-=iv;}
+  }
+
+  updParts(dt); updHits(dt);
+
+  wAcc+=dt;
+  if(wAcc>=.05){wAcc=0;updWave();}
+  buildHeat();
+
+  // Animate emitter glow
+  const pu=.1+Math.sin(wt*3.5)*.04;
+  haloMat.opacity=P.beam?pu:.02;
+  ptL.intensity=(P.beam?1.5:.3)+Math.sin(wt*2)*.3;
+  scrL.intensity=totalHits>0?1.2+Math.sin(wt*1.3)*.3:.2;
+
+  // Subtle stripe pulse
+  stripeT.material.opacity=.6+Math.sin(wt*1.8)*.12;
+
+  rend.render(scene,cam);
+}
+
+animate();
+</script>
+</body>
+</html>
